@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nchito - Trusted Handymen</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nchitoBlue: '#1F6FEB', // The specific blue you requested
+                        nchitoDark: '#0f172a',
+                        bgLight: '#ffffff',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; background-color: #ffffff; color: #1e293b; }
+        .fade-in { animation: fadeIn 0.8s ease-out; }
+        .slide-up { animation: slideUp 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ======================================================
+    // ✅ YOUR KEYS (Already Configured)
+    // ======================================================
+    const SUPABASE_URL = 'https://cvurxailwdwsxsjodbbf.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2dXJ4YWlsd2R3c3hzam9kYmJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1NzkwODIsImV4cCI6MjA3OTE1NTA4Mn0.LYmbcT9RSAy2xXrcyrUPN7HhLe4zDL9GF8i9TMZpLkY';
+    // ======================================================
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const LOCATIONS = ['Lusaka', 'Ndola', 'Kitwe', 'Livingstone', 'Kabwe', 'Chingola'];
+    const CATEGORIES = ['Plumber', 'Electrician', 'Maid/Cleaner', 'Gardener', 'Mechanic', 'Carpenter', 'Painter'];
+
+    // --- 1. WELCOME INTRO PAGE ---
+    const WelcomeScreen = ({ onContinue }) => (
+        <div className="min-h-screen flex flex-col items-center justify-center bg-white p-6 fade-in relative overflow-hidden">
+            {/* Decorative Background Blob */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full filter blur-3xl -z-10 opacity-50"></div>
+
+            <div className="w-full max-w-md text-center">
+                <img 
+                    src="https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?q=80&w=1000&auto=format&fit=crop" 
+                    alt="Handshake" 
+                    className="w-full h-64 object-cover rounded-3xl shadow-xl mb-8 hover:scale-105 transition duration-500"
+                />
+                
+                <h1 className="text-4xl font-extrabold text-nchitoDark mb-3 tracking-tight">Welcome to Nchito</h1>
+                <p className="text-lg text-gray-500 mb-10 leading-relaxed">
+                    Connecting you with trusted handymen—<br/>fast, simple, and reliable.
+                </p>
+
+                <button 
+                    onClick={onContinue} 
+                    className="w-full bg-nchitoBlue text-white text-lg py-4 rounded-2xl font-semibold shadow-lg hover:bg-blue-700 hover:shadow-xl transition transform hover:-translate-y-1"
+                >
+                    Continue
+                </button>
+            </div>
+        </div>
+    );
+
+    // --- 2. HOME PAGE (Selection) ---
+    const HomeScreen = ({ onNavigate }) => (
+        <div className="min-h-screen flex flex-col bg-white slide-up">
+            <nav className="p-6 flex justify-between items-center">
+                <div className="text-2xl font-bold text-nchitoBlue">Nchito.</div>
+                <button onClick={() => onNavigate('login')} className="text-gray-600 font-medium hover:text-nchitoBlue">Login</button>
+            </nav>
+
+            <main className="flex-1 p-6 flex flex-col items-center max-w-lg mx-auto w-full">
+                <h2 className="text-3xl font-bold text-center text-nchitoDark mb-2">Find Trusted Handymen.</h2>
+                <p className="text-gray-500 text-center mb-10">Fast, affordable, and professional services.</p>
+
+                <div className="w-full space-y-4 mb-12">
+                    <button onClick={() => onNavigate('register-client')} className="w-full bg-nchitoBlue text-white p-5 rounded-2xl font-bold text-lg shadow-md hover:bg-blue-700 transition flex justify-between items-center group">
+                        Post a Job
+                        <i className="fas fa-arrow-right group-hover:translate-x-2 transition"></i>
+                    </button>
+                    <button onClick={() => onNavigate('register-provider')} className="w-full bg-white text-nchitoBlue border-2 border-nchitoBlue p-5 rounded-2xl font-bold text-lg hover:bg-blue-50 transition flex justify-between items-center">
+                        Become a Provider
+                        <i className="fas fa-tools"></i>
+                    </button>
+                </div>
+
+                {/* 3-Step Guide */}
+                <div className="w-full grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center text-nchitoBlue text-xl mx-auto mb-2">
+                            <i className="fas fa-pen"></i>
+                        </div>
+                        <p className="text-xs font-bold text-gray-600">1. Post Job</p>
+                    </div>
+                    <div>
+                        <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center text-nchitoBlue text-xl mx-auto mb-2">
+                            <i className="fas fa-check-circle"></i>
+                        </div>
+                        <p className="text-xs font-bold text-gray-600">2. Get Matched</p>
+                    </div>
+                    <div>
+                        <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center text-nchitoBlue text-xl mx-auto mb-2">
+                            <i className="fas fa-smile"></i>
+                        </div>
+                        <p className="text-xs font-bold text-gray-600">3. Done</p>
+                    </div>
+                </div>
+            </main>
+            <Footer />
+        </div>
+    );
+
+    // --- 3. REGISTRATION (Clean Tabs) ---
+    const AuthScreen = ({ type, onLogin, onRegister, onBack, loading }) => {
+        const [formData, setFormData] = useState({ phone: '', password: '', name: '', location: LOCATIONS[0], category: CATEGORIES[0] });
+        const isLogin = type === 'login';
+        const isProvider = type === 'register-provider';
+
+        const handleSubmit = (e) => {
+            e.preventDefault();
+            const cleanPhone = formData.phone.replace(/\D/g, '');
+            if(cleanPhone.length < 10) return alert("Valid phone number required.");
+            
+            if (isLogin) onLogin(cleanPhone, formData.password);
+            else onRegister(cleanPhone, formData, isProvider ? 'provider' : 'client');
+        };
+
+        return (
+            <div className="min-h-screen bg-gray-50 p-6 flex flex-col justify-center slide-up">
+                <button onClick={onBack} className="absolute top-6 left-6 text-gray-400 hover:text-nchitoBlue"><i className="fas fa-arrow-left fa-lg"></i></button>
+                
+                <div className="max-w-md mx-auto w-full bg-white p-8 rounded-3xl shadow-lg">
+                    <h2 className="text-2xl font-bold text-center mb-8 text-nchitoDark">
+                        {isLogin ? 'Welcome Back' : isProvider ? 'Provider Registration' : 'Client Registration'}
+                    </h2>
+
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        {!isLogin && (
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-500 uppercase ml-1">Full Name</label>
+                                <input required type="text" className="w-full p-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-nchitoBlue" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                            </div>
+                        )}
+                        
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase ml-1">Phone Number</label>
+                            <input required type="tel" className="w-full p-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-nchitoBlue" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-500 uppercase ml-1">Password</label>
+                            <input required type="password" className="w-full p-4 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-nchitoBlue" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
+                        </div>
+
+                        {!isLogin && isProvider && (
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-500 uppercase ml-1">Skill</label>
+                                <select className="w-full p-4 bg-gray-50 border-none rounded-xl" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
+                                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                </select>
+                            </div>
+                        )}
+                        
+                        {!isLogin && (
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-500 uppercase ml-1">Location</label>
+                                <select className="w-full p-4 bg-gray-50 border-none rounded-xl" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})}>
+                                    {LOCATIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                                </select>
+                            </div>
+                        )}
+
+                        <button disabled={loading} type="submit" className="w-full bg-nchitoBlue text-white py-4 rounded-xl font-bold shadow-md hover:bg-blue-700 transition mt-4">
+                            {loading ? 'Processing...' : (isLogin ? 'Login' : 'Create Account')}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        );
+    };
+
+    // --- 4. CLIENT DASHBOARD (Post Jobs) ---
+    const ClientDashboard = ({ profile, jobs, onLogout, onPostJob }) => {
+        const [showPostForm, setShowPostForm] = useState(false);
+        const [newJob, setNewJob] = useState({ title: '', description: '', budget: '', location: profile.location });
+
+        const handlePost = (e) => {
+            e.preventDefault();
+            onPostJob(newJob);
+            setShowPostForm(false);
+            setNewJob({ title: '', description: '', budget: '', location: profile.location });
+        };
+
+        return (
+            <div className="min-h-screen bg-gray-50 fade-in">
+                <NavBar user={profile} onLogout={onLogout} />
+                
+                <div className="max-w-2xl mx-auto p-6">
+                    {/* Header Action */}
+                    <div className="flex justify-between items-center mb-8">
+                        <h2 className="text-2xl font-bold text-nchitoDark">My Jobs</h2>
+                        <button onClick={() => setShowPostForm(!showPostForm)} className="bg-nchitoBlue text-white px-6 py-3 rounded-full font-bold shadow hover:bg-blue-700 transition">
+                            {showPostForm ? 'Close Form' : '+ Post New Job'}
+                        </button>
+                    </div>
+
+                    {/* 4. JOB POSTING FORM */}
+                    {showPostForm && (
+                        <div className="bg-white p-6 rounded-3xl shadow-lg mb-8 slide-up">
+                            <h3 className="text-xl font-bold mb-4 text-nchitoBlue">Post a Request</h3>
+                            <form onSubmit={handlePost} className="space-y-4">
+                                <input required placeholder="Job Title (e.g. Fix Leaking Tap)" className="w-full p-4 bg-gray-50 rounded-xl border-none focus:ring-2 focus:ring-nchitoBlue" value={newJob.title} onChange={e => setNewJob({...newJob, title: e.target.value})} />
+                                <textarea required placeholder="Describe the problem in detail..." className="w-full p-4 bg-gray-50 rounded-xl border-none focus:ring-2 focus:ring-nchitoBlue h-32" value={newJob.description} onChange={e => setNewJob({...newJob, description: e.target.value})}></textarea>
+                                <div className="flex gap-4">
+                                    <input required type="number" placeholder="Budget (ZMW)" className="flex-1 p-4 bg-gray-50 rounded-xl border-none" value={newJob.budget} onChange={e => setNewJob({...newJob, budget: e.target.value})} />
+                                    <select className="flex-1 p-4 bg-gray-50 rounded-xl border-none" value={newJob.location} onChange={e => setNewJob({...newJob, location: e.target.value})}>
+                                        {LOCATIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                                    </select>
+                                </div>
+                                <button type="submit" className="w-full bg-nchitoDark text-white py-4 rounded-xl font-bold hover:bg-black">Post Job Now</button>
+                            </form>
+                        </div>
+                    )}
+
+                    {/* Job List */}
+                    <div className="space-y-4">
+                        {jobs.length === 0 && <div className="text-center text-gray-400 py-10">No jobs posted yet.</div>}
+                        {jobs.map(job => (
+                            <div key={job.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h3 className="font-bold text-lg">{job.title || 'Untitled Job'}</h3>
+                                    <StatusBadge status={job.status} />
+                                </div>
+                                <p className="text-gray-500 text-sm mb-4">{job.description}</p>
+                                <div className="flex justify-between items-center text-sm font-medium text-gray-600">
+                                    <span><i className="fas fa-money-bill text-nchitoBlue mr-2"></i> ZMW {job.budget || 'N/A'}</span>
+                                    <span><i className="fas fa-map-marker-alt text-nchitoBlue mr-2"></i> {job.location}</span>
+                                </div>
+                                {job.status === 'accepted' && (
+                                    <div className="mt-4 bg-blue-50 p-3 rounded-xl text-nchitoBlue text-sm font-bold text-center">
+                                        Accepted by {job.provider_name}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <Footer />
+            </div>
+        );
+    };
+
+    // --- 5. PROVIDER DASHBOARD (Find Jobs) ---
+    const ProviderDashboard = ({ profile, allJobs, myJobs, onLogout, onAcceptJob }) => {
+        const [tab, setTab] = useState('find'); // 'find' or 'my'
+
+        return (
+            <div className="min-h-screen bg-gray-50 fade-in">
+                <NavBar user={profile} onLogout={onLogout} />
+                
+                <div className="max-w-2xl mx-auto p-6">
+                    <div className="flex bg-white p-1 rounded-xl shadow-sm mb-8">
+                        <button onClick={() => setTab('find')} className={`flex-1 py-3 rounded-lg font-bold transition ${tab === 'find' ? 'bg-nchitoBlue text-white shadow' : 'text-gray-500'}`}>Find Jobs</button>
+                        <button onClick={() => setTab('my')} className={`flex-1 py-3 rounded-lg font-bold transition ${tab === 'my' ? 'bg-nchitoBlue text-white shadow' : 'text-gray-500'}`}>My Tasks</button>
+                    </div>
+
+                    {tab === 'find' && (
+                        <div className="space-y-4">
+                            <h2 className="text-xl font-bold text-nchitoDark mb-4">Available Jobs</h2>
+                            {allJobs.filter(j => j.status === 'pending').length === 0 && <p className="text-gray-400 text-center">No new jobs available.</p>}
+                            
+                            {allJobs.filter(j => j.status === 'pending').map(job => (
+                                <div key={job.id} className="bg-white p-6 rounded-2xl shadow-sm hover:shadow-md transition border border-gray-100">
+                                    <h3 className="font-bold text-lg mb-1">{job.title || 'Untitled Job'}</h3>
+                                    <p className="text-gray-500 text-sm mb-4 line-clamp-2">{job.description}</p>
+                                    <div className="flex justify-between items-center mb-4">
+                                        <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold">ZMW {job.budget || 'N/A'}</span>
+                                        <span className="text-gray-500 text-xs"><i className="fas fa-map-marker-alt"></i> {job.location}</span>
+                                    </div>
+                                    <button onClick={() => onAcceptJob(job.id)} className="w-full bg-white border-2 border-nchitoBlue text-nchitoBlue py-3 rounded-xl font-bold hover:bg-nchitoBlue hover:text-white transition">Accept Job</button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {tab === 'my' && (
+                        <div className="space-y-4">
+                            <h2 className="text-xl font-bold text-nchitoDark mb-4">Accepted Tasks</h2>
+                            {myJobs.map(job => (
+                                <div key={job.id} className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-nchitoBlue">
+                                    <h3 className="font-bold text-lg">{job.title}</h3>
+                                    <p className="text-gray-500 text-sm mb-2">Client: {job.client_name}</p>
+                                    <div className="flex justify-between mt-4">
+                                        <span className="text-nchitoBlue font-bold">ZMW {job.budget}</span>
+                                        <span className="bg-blue-100 text-nchitoBlue px-3 py-1 rounded-full text-xs font-bold uppercase">In Progress</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+                <Footer />
+            </div>
+        );
+    };
+
+    // --- UI COMPONENTS ---
+    const NavBar = ({ user, onLogout }) => (
+        <nav className="bg-white px-6 py-4 shadow-sm flex justify-between items-center sticky top-0 z-50">
+            <div className="font-bold text-nchitoBlue text-xl">Nchito.</div>
+            <div className="flex items-center gap-4">
+                <span className="hidden sm:inline text-sm font-medium text-gray-600">{user.name}</span>
+                <button onClick={onLogout} className="text-gray-400 hover:text-red-500"><i className="fas fa-power-off"></i></button>
+            </div>
+        </nav>
+    );
+
+    const StatusBadge = ({ status }) => {
+        const colors = { pending: 'bg-yellow-100 text-yellow-800', accepted: 'bg-blue-100 text-blue-800', completed: 'bg-green-100 text-green-800' };
+        return <span className={`text-xs px-3 py-1 rounded-full font-bold uppercase ${colors[status] || 'bg-gray-100'}`}>{status}</span>;
+    };
+
+    const Footer = () => (
+        <footer className="bg-white border-t border-gray-100 py-8 mt-auto">
+            <div className="text-center">
+                <p className="font-bold text-nchitoDark mb-2">Nchito Zambia</p>
+                <p className="text-sm text-gray-500 mb-1"><i className="fas fa-envelope mr-2"></i> support@nchito.com</p>
+                <p className="text-sm text-gray-500"><i className="fas fa-phone mr-2"></i> +260 97 000 0000</p>
+            </div>
+        </footer>
+    );
+
+    // --- MAIN APP LOGIC ---
+    const App = () => {
+        const [view, setView] = useState('welcome'); // welcome -> home -> login ...
+        const [loading, setLoading] = useState(false);
+        const [profile, setProfile] = useState(null);
+        const [clientJobs, setClientJobs] = useState([]);
+        const [providerAllJobs, setProviderAllJobs] = useState([]);
+        const [providerMyJobs, setProviderMyJobs] = useState([]);
+
+        useEffect(() => {
+            supabase.auth.getSession().then(({ data: { session } }) => {
+                if (session) fetchProfile(session.user.id);
+            });
+        }, []);
+
+        const fetchProfile = async (userId) => {
+            setLoading(true);
+            const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
+            if (data) {
+                setProfile(data);
+                if (data.role === 'client') {
+                    setView('client-dash');
+                    fetchClientJobs(userId);
+                } else {
+                    setView('provider-dash');
+                    fetchProviderJobs(userId);
+                }
+            }
+            setLoading(false);
+        };
+
+        // Fetch jobs posted by this client
+        const fetchClientJobs = async (clientId) => {
+            const { data } = await supabase.from('jobs').select('*').eq('client_id', clientId).order('created_at', { ascending: false });
+            setClientJobs(data || []);
+        };
+
+        // Fetch ALL pending jobs + My accepted jobs
+        const fetchProviderJobs = async (providerId) => {
+            // 1. Find available jobs (Pending)
+            const { data: open } = await supabase.from('jobs').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+            setProviderAllJobs(open || []);
+            // 2. Find jobs I accepted
+            const { data: mine } = await supabase.from('jobs').select('*').eq('provider_id', providerId).order('created_at', { ascending: false });
+            setProviderMyJobs(mine || []);
+        };
+
+        const handleRegister = async (cleanPhone, formData, role) => {
+            setLoading(true);
+            const email = `${cleanPhone}@nchito.app`;
+            const { data: authData, error: authError } = await supabase.auth.signUp({ email, password: formData.password });
+            if (authError) { alert(authError.message); setLoading(false); return; }
+
+            const { error: dbError } = await supabase.from('profiles').insert([{
+                id: authData.user.id, phone: cleanPhone, name: formData.name, role, location: formData.location, category: formData.category
+            }]);
+
+            if (dbError) alert(dbError.message);
+            else { alert("Account created!"); fetchProfile(authData.user.id); }
+            setLoading(false);
+        };
+
+        const handleLogin = async (cleanPhone, password) => {
+            setLoading(true);
+            const { data, error } = await supabase.auth.signInWithPassword({ email: `${cleanPhone}@nchito.app`, password });
+            if (error) { alert("Invalid credentials."); setLoading(false); }
+            else fetchProfile(data.user.id);
+        };
+
+        const handlePostJob = async (jobData) => {
+            const { error } = await supabase.from('jobs').insert([{
+                client_id: profile.id,
+                client_name: profile.name,
+                title: jobData.title,
+                description: jobData.description,
+                budget: jobData.budget,
+                location: jobData.location,
+                status: 'pending'
+            }]);
+            
+            if (error) alert("Error posting job");
+            else {
+                alert("Job Posted Successfully!");
+                fetchClientJobs(profile.id);
+            }
+        };
+
+        const handleAcceptJob = async (jobId) => {
+            const { error } = await supabase.from('jobs').update({
+                provider_id: profile.id,
+                provider_name: profile.name,
+                status: 'accepted'
+            }).eq('id', jobId);
+
+            if (error) alert("Error accepting job");
+            else {
+                alert("Job Accepted! Check 'My Tasks'.");
+                fetchProviderJobs(profile.id);
+            }
+        };
+
+        const handleLogout = async () => { await supabase.auth.signOut(); setProfile(null); setView('welcome'); };
+
+        return (
+            <div>
+                {view === 'welcome' && <WelcomeScreen onContinue={() => setView('home')} />}
+                {view === 'home' && <HomeScreen onNavigate={setView} />}
+                {(view === 'login' || view.startsWith('register')) && <AuthScreen type={view} onBack={() => setView('home')} onLogin={handleLogin} onRegister={handleRegister} loading={loading} />}
+                {view === 'client-dash' && profile && <ClientDashboard profile={profile} jobs={clientJobs} onLogout={handleLogout} onPostJob={handlePostJob} />}
+                {view === 'provider-dash' && profile && <ProviderDashboard profile={profile} allJobs={providerAllJobs} myJobs={providerMyJobs} onLogout={handleLogout} onAcceptJob={handleAcceptJob} />}
+            </div>
+        );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+</body>
+</html>
